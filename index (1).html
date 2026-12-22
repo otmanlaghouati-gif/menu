@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صاوب المنيو ديالك</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+[hidden]{display:none!important}
+body{margin:0;background:#fbf4e6;color:#33231a;padding-bottom:110px}
+header{background:radial-gradient(circle at 50% 0,#1f6b55,#0c3328);color:#f7e3b0;text-align:center;padding:20px 14px;border-radius:0 0 30px 30px;border-bottom:5px solid #d6a64b}
+header .e{font-size:36px}header h1{margin:4px 0;font-size:26px}
+main{max-width:560px;margin:auto;padding:0 12px}
+#nav,#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;overflow:auto;padding:10px;background:#0c3328;z-index:2}
+#nav a,#tabs button{flex:1 0 auto;white-space:nowrap;padding:12px 14px;border-radius:30px;border:2px solid #d6a64b;background:none;color:#f7e3b0;text-align:center;font-weight:700;font-size:15px}
+#tabs button.on{background:#d6a64b;color:#0c3328}
+h2{text-align:center;color:#1f6b55;margin:22px 0 10px}h2:before,h2:after{content:" ✦ ";color:#d6a64b}
+.i{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px;margin:8px 0;box-shadow:0 3px 12px #0001}
+.p{font-size:28px;width:50px;height:50px;display:grid;place-items:center;background:#fbeccb;border-radius:14px}
+.n{flex:1;font-weight:700}.pr{color:#b07a1f;font-size:18px;font-weight:700;white-space:nowrap}
+.ed{cursor:pointer;border:2px solid transparent;opacity:.65}.ed.sel{border-color:#1f6b55;opacity:1;background:#eef8f2}
+.st{display:flex;align-items:center;gap:6px}.st button{width:38px;height:38px;border:0;border-radius:10px;background:#1f6b55;color:#fff;font-size:22px}.st input{width:54px;text-align:center;border:1px solid #d6a64b;border-radius:10px;height:38px;font-size:16px}
+.f{background:#fff;border-radius:16px;padding:10px;margin:10px 0}
+.f input{width:100%;padding:12px;margin:4px 0;border:1px solid #d6a64b;border-radius:10px;font-size:16px}
+.b{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin:8px 0;font-size:17px;font-weight:700;background:#1f6b55;color:#fff;text-align:center;text-decoration:none}
+</style></head><body>
+<header><div class="e">🌴</div><h1 id="name">صاوب المنيو ديالك</h1><div id="sub">دخل معلومات المحل</div></header>
+<main id="ed" hidden>
+<div class="f"><input id="sn" placeholder="سمية المحل"></div>
+<p style="text-align:center">برك على الحاجة اللي عندك، وبدل الثمن بـ − و +</p>
+<div id="rows"></div>
+<div class="f"><input id="nn" placeholder="حاجة ما كايناش؟ كتب سميتها"><button class="b" id="add">+ زيدها</button></div>
+<button class="b" id="make" style="background:#b07a1f">صاوب المنيو ديالي ✨</button>
+<div id="msg" style="text-align:center"></div>
+<div class="f" id="out" hidden><a id="see" class="b">شوف المنيو</a><canvas id="qr" style="width:100%"></canvas><a id="dl" class="b" download="qr-menu.png">نزل QR code ⬇️</a><input id="url" readonly dir="ltr"><button class="b" id="copy">كوبي الرابط</button></div>
+<div id="tabs"></div>
+</main>
+<main id="view" hidden><div id="list"></div><nav id="nav"></nav></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='menu-draft';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pipe=async(bytes,s)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(s)).arrayBuffer());
+async function pack(o){const z=await pipe(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('deflate-raw'));let b='';z.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpack(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(b,c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))))}
+function show(d){
+ $('view').hidden=false;$('name').textContent=d.n;$('sub').textContent='مرحبا بيكم';document.title=d.n+' — المنيو';
+ const cats={};d.i.forEach(x=>(cats[x[0]]=cats[x[0]]||[]).push(x));
+ $('nav').innerHTML=Object.keys(cats).map((c,k)=>'<a data-c="c'+k+'">'+esc(c)+'</a>').join('');
+ $('list').innerHTML=Object.entries(cats).map(([c,items],k)=>'<h2 id="c'+k+'">'+esc(c)+'</h2>'+items.map(([_,n,p,e])=>'<div class="i"><div class="p">'+esc(e)+'</div><div class="n">'+esc(n)+'</div><div class="pr">'+(+p)+' درهم</div></div>').join('')).join('');
+ $('nav').onclick=e=>{const c=e.target.dataset.c;if(c)$(c).scrollIntoView({behavior:'smooth'})};
+}
+function drawQR(url,name){
+ const c=$('qr'),dl=$('dl');
+ try{const q=qrcode(0,'L');q.addData(url);q.make();
+  const n=q.getModuleCount(),s=Math.max(4,Math.floor(900/(n+8))),w=s*(n+8);
+  c.width=w;c.height=w+200;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,w,w+200);
+  g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*s,(y+4)*s+100,s,s);
+  g.fillStyle='#0c3328';g.textAlign='center';g.direction='rtl';g.font='bold 56px system-ui';g.fillText(name,w/2,75,w-40);g.font='40px system-ui';g.fillText('سكاني باش تشوف المنيو 📱',w/2,w+160,w-40);
+  dl.href=c.toDataURL('image/png');c.hidden=false;dl.hidden=false;
+ }catch(e){c.hidden=true;dl.hidden=true;$('msg').textContent='ما قدرتش نصاوب QR: تأكد من الأنترنيت ولا نقص من الأطباق'}
+}
+function edit(){
+ $('ed').hidden=false;
+ const P={'قهوة ☕':'قهوة كحلة:10:☕,نص نص:12:🥛,قهوة بالحليب:12:☕,كابوتشينو:18:☕','مشروبات 🍹':'أتاي بالنعناع:10:🍵,عصير الليمون:15:🍊,عصير لافوكا:22:🥑,مونادا:10:🥤,الما:6:💧','فطور 🥐':'مسمن:5:🫓,حرشة:5:🫓,كرواسون:7:🥐,أومليط:20:🍳,فطور كامل:30:🍽️','ماكلة 🍕':'بانيني:25:🥪,بيتزا:45:🍕,همبرغر:35:🍔,طاكوس:35:🌮,طاجين:50:🍲,شلاضة:25:🥗','تحلية 🍰':'حلوى:20:🍰,كلاص:18:🍦,كريب:20:🥞'};
+ const fresh={n:'',i:Object.entries(P).flatMap(([c,s])=>s.split(',').map(x=>{const[n,p,e]=x.split(':');return[c,n,+p,e,0]}))};
+ let d=fresh,tab=Object.keys(P)[0];
+ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.i.every(x=>x.length===5))d=s}catch(e){}
+ const save=()=>{$('out').hidden=true;$('msg').textContent='';try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+ const draw=()=>{
+  $('rows').innerHTML=d.i.map((x,r)=>x[0]!==tab?'':'<div class="i ed'+(x[4]?' sel':'')+'" data-r="'+r+'"><div class="p">'+esc(x[3])+'</div><div class="n">'+(x[4]?'✅ ':'')+esc(x[1])+'</div><div class="st"><button data-s="-1">−</button><input data-r="'+r+'" inputmode="decimal" value="'+x[2]+'"><button data-s="1">+</button></div></div>').join('');
+  $('tabs').innerHTML=Object.keys(P).map(c=>{const n=d.i.filter(x=>x[0]===c&&x[4]).length;return '<button data-t="'+c+'" class="'+(c===tab?'on':'')+'">'+c+(n?' ('+n+')':'')+'</button>'}).join('')};
+ $('sn').value=d.n;draw();
+ $('sn').oninput=e=>{d.n=e.target.value;save()};
+ $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;draw();scrollTo(0,0)}};
+ $('rows').onclick=e=>{const row=e.target.closest('[data-r].i');if(!row||e.target.tagName==='INPUT')return;const x=d.i[row.dataset.r],s=+e.target.dataset.s;
+  if(s){x[2]=Math.max(1,(+x[2]||0)+s);x[4]=1}else x[4]=x[4]?0:1;save();draw()};
+ $('rows').onchange=e=>{const x=d.i[e.target.dataset.r];x[2]=parseFloat(e.target.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,٫]/,'.'))||x[2];x[4]=1;save();draw()};
+ $('add').onclick=()=>{const n=$('nn').value.trim();if(!n)return;d.i.push([tab,n,10,'🍽️',1]);$('nn').value='';save();draw()};
+ $('make').onclick=async()=>{
+  const items=d.i.filter(x=>x[4]&&x[2]>0).map(x=>x.slice(0,4));
+  if(!d.n.trim()||!items.length){$('msg').textContent='دخل سمية المحل وختار على الأقل حاجة وحدة';return}
+  const url=location.href.split('#')[0]+'#'+await pack({n:d.n.trim(),i:items});
+  $('msg').textContent='المنيو واجد ✅';$('out').hidden=false;$('url').value=url;$('see').href=url;drawQR(url,d.n.trim())};
+ $('copy').onclick=()=>{$('url').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('msg').textContent=ok?'تكوبيا ✅':'كوبي بيدك'};
+}
+addEventListener('hashchange',()=>location.reload());
+const hash=location.hash.slice(1);
+if(hash.length>20)unpack(hash).then(show).catch(()=>{$('name').textContent='الرابط ماشي صحيح';$('sub').textContent=''});else edit();
+</script></body></html>
